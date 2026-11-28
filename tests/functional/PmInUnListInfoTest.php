@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Unish;
 
+use Composer\Semver\Comparator;
 use Drush\Commands\core\StatusCommands;
 use Drush\Commands\pm\PmCommands;
 use Drush\Commands\pm\ThemeCommands;
@@ -56,6 +57,23 @@ class PmInUnListInfoTest extends CommandUnishTestCase
 
         $this->drush(StatusCommands::STATUS, [], ['field' => 'drupal-version']);
         $drupal_version = $this->getOutputRaw();
+
+        // On Drupal 11.2+, class-based install requirements must run before any
+        // legacy hook_requirements() shim so the Requirements class is loaded.
+        if (Comparator::greaterThanOrEqualTo(trim($drupal_version), '11.2.0')) {
+            $this->drush(PmCommands::INSTALL, ['drush_class_requirements'], [], null, null, self::EXIT_ERROR, null, [
+                'UNISH_FAIL_INSTALL_REQUIREMENTS' => 'drush_class_requirements',
+            ]);
+            $err = $this->getErrorOutput();
+            $this->assertStringContainsString("Unable to install module 'drush_class_requirements' due to unmet requirement(s)", $err);
+            $this->assertStringContainsString('Class install requirements not met.', $err);
+
+            $this->drush(PmCommands::INSTALL, ['drush_class_requirements']);
+            $this->drush(PmCommands::LIST, [], ['status' => 'enabled']);
+            $this->assertStringContainsString('drush_class_requirements', $this->getOutput());
+
+            $this->drush(PmCommands::UNINSTALL, ['drush_class_requirements']);
+        }
 
         // Test the testing install profile theme is installed.
         $active_theme = 'stark';

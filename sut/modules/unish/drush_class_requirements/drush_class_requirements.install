@@ -1,0 +1,18 @@
+<?php
+
+/**
+ * @file
+ * Provides legacy hook_requirements shim for drush_class_requirements.
+ */
+
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
+use Drupal\drush_class_requirements\Install\Requirements\DrushClassRequirements;
+
+/**
+ * Implements hook_requirements().
+ */
+#[LegacyRequirementsHook]
+function drush_class_requirements_requirements(string $phase): array
+{
+    return DrushClassRequirements::getRequirements();
+}
